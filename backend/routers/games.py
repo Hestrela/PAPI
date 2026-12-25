@@ -6,10 +6,13 @@ router = APIRouter(prefix="/games", tags=["Games"])
 
 @router.get("/")
 def list_games():
-    with get_connection as conexao:
-        resultado = conexao.execute("SELECT id, titulo, descricao, is_complete, is_public FROM games")
-        linhas = resultado.fetchall()
-        return [dict(linha) for linha in linhas]
+    try:
+        with get_connection() as conexao:
+            resultado = conexao.execute("SELECT id, titulo, descricao, is_complete, is_public FROM games")
+            linhas = resultado.fetchall()
+            return [dict(linha) for linha in linhas]
+    finally:
+        conexao.close()
 
 class GameCreate(BaseModel):
     titulo : str
@@ -19,7 +22,10 @@ class GameCreate(BaseModel):
 
 @router.post("/")
 def create_game(game : GameCreate):
-    with get_connection as conexao:
-        resultado = conexao.execute("INSERT (titulo, descricao, is_complete, is_public) VALUE (?, ?, ?, ?)", (game.titulo, game.descricao, game.is_complete, game.is_public))
-        novo_id = resultado.lastrowid
-        return {"id" : novo_id, **game.model_dump()}
+    try:
+        with get_connection() as conexao:
+            resultado = conexao.execute("INSERT INTO games (titulo, descricao, is_complete, is_public) VALUES (?, ?, ?, ?)", (game.titulo, game.descricao, game.is_complete, game.is_public))
+            novo_id = resultado.lastrowid
+            return {"id" : novo_id, **game.model_dump()}
+    finally:
+        conexao.close()
